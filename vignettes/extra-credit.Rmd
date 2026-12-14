@@ -40,17 +40,33 @@ chk <- check_design(beta, x, sigma, ylim = c(0, 22))
 chk
 ```
 
-All three coefficients are non-zero, and the design contains 30 distinct x values. \
+All three coefficients are non-zero, and the design contains 30 distinct x values.\
 The true curve ranges from 5.78 to 17.62, which is within the required interval of 0 to 22.\
 The expected t-ratio for the quadratic coefficient is approximately 7.89, exceeding the required threshold of 5.\
 Therefore, the design satisfies all four design constraints.\
 
+
 ## 2. Simulate
 
+The data are generated from the specified quadratic model with normally distributed errors using a random seed of 901 and an error standard deviation of 2.09.
+
 ```{r simulate}
+set.seed(seed)
 dat <- simulate_quad(beta, x, sigma, seed)
-knitr::kable(dat[, c("x", "y1")])   # the 30 (x, y) pairs to plot by hand
+
+stopifnot(nrow(dat) == 30)
+stopifnot(length(unique(dat$x)) == 30)
+
+knitr::kable(
+  dat[, c("x", "y1")],
+  digits = 1,
+  caption = "Simulated data rounded to one decimal place."
+)
 ```
+
+The rounded values (y1), rather than the original unrounded values (y), will be plotted by hand on graph paper. \
+The original values are retained for a later comparison of the effects of rounding.\
+
 
 ## 3. Data entry
 
