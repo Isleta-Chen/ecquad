@@ -1,7 +1,7 @@
-Package: ecquad
+Package: quadextra
 Title: Extra Credit: Quadratic Regression from Hand-Plotted Data
 Version: 0.1.0
-Authors@R: person("Given", "Family", email = "you@example.edu", role = c("aut", "cre"))
+Authors@R: person("Xi", "Chen", email = "xi_chen@hsph.harvard.edu", role = c("aut", "cre"))
 Description: Code and vignette for the BST 260 extra credit problem.
 License: MIT + file LICENSE
 Encoding: UTF-8

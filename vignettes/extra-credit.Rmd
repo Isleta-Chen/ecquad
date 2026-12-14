@@ -1,8 +1,8 @@
 ---
 title: "Extra credit: fitting a quadratic to hand-plotted data"
-author: "Your Name"
+author: "Xi Chen"
 date: "`r Sys.Date()`"
-output: rmarkdown::html_vignette
+output: rmarkdown::pdf_document
 vignette: >
   %\VignetteIndexEntry{Extra credit: fitting a quadratic to hand-plotted data}
   %\VignetteEngine{knitr::rmarkdown}
@@ -10,19 +10,40 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 4.5)
-library(ecquad)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4.5
+)
+library(quadextra)
 ```
 
 ## 1. Design
 
+The true quadratic model is
+
+$$
+Y_i = 6 + 0.4x_i + 0.18x_i^2 + \epsilon_i,
+\qquad \epsilon_i \sim N(0, 2.09^2).
+$$
+
+I use a random seed of 901 and an error standard deviation of 2.09.
+
 ```{r design}
-beta  <- c(2, -0.8, 0.2)           # REPLACE WITH YOUR non-zero coefficients
-x     <- seq(-7.5, 7, by = 0.5)    # 30 x values (a grid is easier to plot)
-sigma <- 2.[nn]                         # nn are digits of month of birth 05 = May
-seed  <- 987654                    # use your birthday [mmdd]
+beta <- c(6, 0.4, 0.18)
+x <- seq(-7.5, 7, by = 0.5)
+sigma <- 2.09
+seed <- 901
+
 chk <- check_design(beta, x, sigma, ylim = c(0, 22))
+chk
 ```
+
+All three coefficients are non-zero, and the design contains 30 distinct x values. \
+The true curve ranges from 5.78 to 17.62, which is within the required interval of 0 to 22.\
+The expected t-ratio for the quadratic coefficient is approximately 7.89, exceeding the required threshold of 5.\
+Therefore, the design satisfies all four design constraints.\
 
 ## 2. Simulate
 
@@ -35,9 +56,9 @@ knitr::kable(dat[, c("x", "y1")])   # the 30 (x, y) pairs to plot by hand
 
 ```{r import}
 ## Option A: typed by hand from your paper
-## paper <- read.csv(system.file("extdata", "typed.csv", package = "ecquad"))
+## paper <- read.csv(system.file("extdata", "typed.csv", package = "quadextra"))
 ## Option B: transcribed by an AI from your photo (record the tool and prompt)
-## ai <- read.csv(system.file("extdata", "ai.csv", package = "ecquad"))
+## ai <- read.csv(system.file("extdata", "ai.csv", package = "quadextra"))
 paper <- data.frame(x = dat$x, y = dat$y1)   # placeholder: replace with your import
 compare_datasets(data.frame(x = dat$x, y = dat$y1), paper)
 ```
