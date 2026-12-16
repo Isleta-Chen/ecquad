@@ -1,4 +1,5 @@
-beta <- c(2, -0.8, 0.2); x <- seq(-7.5, 7, by = 0.5)
+beta <- c(2, -0.8, 0.2)
+x <- seq(-7.5, 7, by = 0.5)
 
 test_that("zero coefficients are rejected", {
   expect_error(check_design(c(2, 0, 0.2), x, 1), "non-zero")
@@ -17,4 +18,20 @@ test_that("standard errors match the matrix formula", {
   X <- cbind(1, d$x, d$x^2)
   se <- fit$sigma_hat * sqrt(diag(solve(crossprod(X))))
   expect_equal(fit$table$se, unname(se), tolerance = 1e-8)
+})
+
+
+test_that("imported data have 30 distinct x values", {
+  typed <- read.csv(system.file("extdata", "typed.csv",
+    package = "quadextra"
+  ))
+  ai <- read.csv(system.file("extdata", "ai.csv",
+    package = "quadextra"
+  ))
+
+  expect_equal(nrow(typed), 30)
+  expect_equal(length(unique(typed$x)), 30)
+
+  expect_equal(nrow(ai), 30)
+  expect_equal(length(unique(ai$x)), 30)
 })

@@ -9,7 +9,12 @@
 Code and vignette for the BST 260 extra credit problem.
 }
 \author{
-\strong{Maintainer}: Given Family \email{you@example.edu}
+\strong{Maintainer}: Xi Chen \email{xi_chen@hsph.harvard.edu}
+
+Authors:
+\itemize{
+  \item Xi Chen \email{xi_chen@hsph.harvard.edu}
+}
 
 }
 \keyword{internal}

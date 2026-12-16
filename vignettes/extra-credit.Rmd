@@ -1,6 +1,6 @@
 ---
 title: "Extra credit: fitting a quadratic to hand-plotted data"
-author: "Xi Chen"
+author: "Isleta Chen"
 date: "`r Sys.Date()`"
 output: rmarkdown::pdf_document
 vignette: >
@@ -32,27 +32,19 @@ seed <- 901
 
 check_design(beta, x, sigma, ylim = c(0, 22))
 ```
-
-All three coefficients are non-zero and the 30 x values are distinct. The true curve ranges from 5.78 to 17.62. The expected t-ratio for the quadratic term is 7.89, which is greater than 5. Thus, all four design requirements are satisfied.
+The true curve stays within 0 and 22, and the expected t-ratio for b2 is 7.89. All four design requirements are satisfied.
 
 ## 2. Simulate
 
 ```{r simulate}
-set.seed(seed)
 dat <- simulate_quad(beta, x, sigma, seed)
 knitr::kable(dat[, c("x", "y1")], digits = 1)
 ```
-
-I plotted the true curve in pencil and the 30 rounded observations (y1) in ink, using 1 cm per unit on both axes.
 
 
 ## 3. Data entry
 
 I used both Option A and Option B to read the points from my graph paper.
-
-**AI model:** chat-gpt6
-
-**Prompt:** For each of these 30 x values: -7.5, -7, -6.5, -6, -5.5, -5, -4.5, -4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7. Read the y coordinate of the black plotted point to the nearest 0.1 and return a CSV with columns x and y. Ignore any pencil marks.
 
 ```{r import}
 typed <- read.csv(system.file("extdata", "typed.csv",
@@ -73,41 +65,127 @@ comparison <- data.frame(x = dat$x,
                          ai = ai$y)
 
 knitr::kable(subset(comparison,
-                   abs(manual - original) > 0.05 |
-                   abs(ai - original) > 0.05),
+                   abs(manual - original) > 0.05 | abs(ai - original) > 0.05),
              digits = 1)
 ```
 
-Both methods had three differences greater than 0.05, a maximum absolute difference of 0.1, and an RMSE of 0.0316. Although their overall accuracy was the same, they made errors at different points. Both underestimated the value at x = 3 by 0.1, which may be due to hand plotting. I kept the transcribed values for the analysis.
+Both methods had three differences greater than 0.05, a maximum absolute difference of 0.1, and an RMSE of 0.0316. Although their overall accuracy was the same, they made errors at different points. Both underestimated the value at x = 3 by 0.1, which may be due to hand plotting. 
 
 ```{r paper-photo, echo = FALSE, out.width = "75%"}
-knitr::include_graphics(
-  system.file("extdata", "paper-before.jpg", package = "quadextra")
-)
+knitr::include_graphics(system.file("extdata", "paper-before.jpg", package = "quadextra"))
 ```
+
 
 
 ## 4. Fit
 
+I used the manually transcribed data for the main regression analysis.
+
 ```{r fit}
+paper <- typed
 res <- fit_quad(transform(paper, y1 = y), "y1", beta)
 knitr::kable(res$table, digits = 3)
-res$sigma_hat
+
+knitr::kable(data.frame(
+  estimated = res$sigma_hat,
+  assigned = sigma
+), digits = 3)
 ```
+
+
+### Standard error check
+
+The estimated covariance matrix is
+
+$$
+\widehat{\mathrm{Cov}}(\hat{\beta}) = \hat{\sigma}^2(X^TX)^{-1}.
+$$
+
+```{r se-check}
+X <- model.matrix(res$fit)
+V <- res$sigma_hat^2 * solve(t(X) %*% X)
+
+knitr::kable(cbind(
+  matrix_SE = sqrt(diag(V)),
+  lm_SE = coef(summary(res$fit))[, 2]
+), digits = 5)
+```
+
+The standard errors from the matrix formula match those from lm().
+
+### Coefficient correlations
+
+```{r correlation}
+knitr::kable(cov2cor(vcov(res$fit)), digits = 3)
+```
+
+### Effect of rounding
+
+```{r rounding}
+exact <- fit_quad(dat, "y", beta)
+rounded <- fit_quad(dat, "y1", beta)
+
+knitr::kable(data.frame(
+  term = exact$table$term,
+  exact_estimate = exact$table$estimate,
+  rounded_estimate = rounded$table$estimate,
+  exact_se = exact$table$se,
+  rounded_se = rounded$table$se
+), digits = 4)
+```
+
+When reported to two decimal places, only the estimate of b1 changed, from 0.39 to 0.38. The other estimates and all standard errors remained the same. The standard deviation of rounding error is approximately $0.1/\sqrt{12} = 0.029$, which is small compared to $\sigma = 2.09$.
 
 ## 5. Overlay
 
 ```{r overlay}
 plot_overlay(transform(paper, y1 = y), res$fit, beta)
-curve_table(res$fit, seq(-7, 7, by = 1))   # draw these points on your paper
+curve_table(res$fit, seq(-7, 7, by = 1))
 ```
+
+### Residual plot
+
+```{r residuals}
+plot(res$fit, which = 1)
+```
+
+Most residuals are scattered around zero, although the smooth line shows some curvature. Observations 4, 22, and 25 have relatively large residuals.
+
+### Hand-drawn fitted curve
+
+I drew the fitted curve in red on the same graph paper.
+
+```{r final-photo, echo = FALSE, out.width = "75%"}
+knitr::include_graphics(
+  system.file("extdata", "paper.jpg", package = "quadextra")
+)
+```
+
 
 ## 6. Do the standard errors mean what we say?
 
 ```{r mc, cache = TRUE}
 knitr::kable(mc_check(beta, x, sigma, nrep = 1000), digits = 3)
 ```
+The empirical standard deviations are close to the mean reported standard errors. The coverage rates are 95.5%, 95.7%, and 94.9%, all close to 95%.
+
+
 
 ## 7. Reflection
 
-Write 150-300 words (see the assignment).
+This experiment helped me better understand the relationship between a true statistical model and the model estimated from observed data. Although all three of my confidence intervals contained the true coefficients, this is not guaranteed in every sample. The Monte Carlo simulation made the meaning of 95% coverage more intuitive to me.
+
+I initially expected hand plotting and transcription to introduce more error. However, both transcription methods had an RMSE of only 0.0316, slightly larger than the theoretical rounding error of 0.029. These errors were small relative to the original random variation. Although I could not separate plotting errors from transcription errors, the results showed that small measurement differences did not substantially affect the regression.
+
+The negative correlation of -0.744 between the intercept and quadratic coefficient also helped me understand that coefficient estimates are not independent. Changes in one coefficient can be partly compensated for by changes in another.
+
+The AI matched 27 of the 30 original rounded values and underestimated the remaining three by 0.1. Interestingly, both manual and AI transcription underestimated the point at x = 3. This may have resulted from hand plotting rather than transcription alone. Without the original R data, I could check the coordinates again using the grid lines and compare the manual and AI results.
+
+I was also concerned about the curvature in my residual plot. After comparing the original, rounded, and manually transcribed data, I realized that this pattern was already present in the simulated data. This taught me that even a correctly specified model can produce an imperfect residual plot in a small sample.
+
+
+## AI Use
+
+**AI model:** Chat-GPT6
+
+**Prompt:** For each of these 30 x values: -7.5, -7, -6.5, -6, -5.5, -5, -4.5, -4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7. Read the y coordinate of the black plotted point to the nearest 0.1 and return a CSV with columns x and y. Ignore any pencil marks.
