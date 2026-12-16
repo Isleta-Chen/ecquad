@@ -10,12 +10,8 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 6,
-  fig.height = 4.5
-)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 6, fig.height = 4.5)
 library(quadextra)
 ```
 
@@ -28,56 +24,68 @@ Y_i = 6 + 0.4x_i + 0.18x_i^2 + \epsilon_i,
 \qquad \epsilon_i \sim N(0, 2.09^2).
 $$
 
-I use a random seed of 901 and an error standard deviation of 2.09.
-
 ```{r design}
 beta <- c(6, 0.4, 0.18)
 x <- seq(-7.5, 7, by = 0.5)
 sigma <- 2.09
 seed <- 901
 
-chk <- check_design(beta, x, sigma, ylim = c(0, 22))
-chk
+check_design(beta, x, sigma, ylim = c(0, 22))
 ```
 
-All three coefficients are non-zero, and the design contains 30 distinct x values.\
-The true curve ranges from 5.78 to 17.62, which is within the required interval of 0 to 22.\
-The expected t-ratio for the quadratic coefficient is approximately 7.89, exceeding the required threshold of 5.\
-Therefore, the design satisfies all four design constraints.\
-
+All three coefficients are non-zero and the 30 x values are distinct. The true curve ranges from 5.78 to 17.62. The expected t-ratio for the quadratic term is 7.89, which is greater than 5. Thus, all four design requirements are satisfied.
 
 ## 2. Simulate
-
-The data are generated from the specified quadratic model with normally distributed errors using a random seed of 901 and an error standard deviation of 2.09.
 
 ```{r simulate}
 set.seed(seed)
 dat <- simulate_quad(beta, x, sigma, seed)
-
-stopifnot(nrow(dat) == 30)
-stopifnot(length(unique(dat$x)) == 30)
-
-knitr::kable(
-  dat[, c("x", "y1")],
-  digits = 1,
-  caption = "Simulated data rounded to one decimal place."
-)
+knitr::kable(dat[, c("x", "y1")], digits = 1)
 ```
 
-The rounded values (y1), rather than the original unrounded values (y), will be plotted by hand on graph paper. \
-The original values are retained for a later comparison of the effects of rounding.\
+I plotted the true curve in pencil and the 30 rounded observations (y1) in ink, using 1 cm per unit on both axes.
 
 
 ## 3. Data entry
 
+I used both Option A and Option B to read the points from my graph paper.
+
+**AI model:** chat-gpt6
+
+**Prompt:** For each of these 30 x values: -7.5, -7, -6.5, -6, -5.5, -5, -4.5, -4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7. Read the y coordinate of the black plotted point to the nearest 0.1 and return a CSV with columns x and y. Ignore any pencil marks.
+
 ```{r import}
-## Option A: typed by hand from your paper
-## paper <- read.csv(system.file("extdata", "typed.csv", package = "quadextra"))
-## Option B: transcribed by an AI from your photo (record the tool and prompt)
-## ai <- read.csv(system.file("extdata", "ai.csv", package = "quadextra"))
-paper <- data.frame(x = dat$x, y = dat$y1)   # placeholder: replace with your import
-compare_datasets(data.frame(x = dat$x, y = dat$y1), paper)
+typed <- read.csv(system.file("extdata", "typed.csv",
+                              package = "quadextra"))
+ai <- read.csv(system.file("extdata", "ai.csv",
+                           package = "quadextra"))
+
+truth <- data.frame(x = dat$x, y = dat$y1)
+
+compare_datasets(truth, typed)
+compare_datasets(truth, ai)
 ```
+
+```{r discrepancies}
+comparison <- data.frame(x = dat$x,
+                         original = dat$y1,
+                         manual = typed$y,
+                         ai = ai$y)
+
+knitr::kable(subset(comparison,
+                   abs(manual - original) > 0.05 |
+                   abs(ai - original) > 0.05),
+             digits = 1)
+```
+
+Both methods had three differences greater than 0.05, a maximum absolute difference of 0.1, and an RMSE of 0.0316. Although their overall accuracy was the same, they made errors at different points. Both underestimated the value at x = 3 by 0.1, which may be due to hand plotting. I kept the transcribed values for the analysis.
+
+```{r paper-photo, echo = FALSE, out.width = "75%"}
+knitr::include_graphics(
+  system.file("extdata", "paper-before.jpg", package = "quadextra")
+)
+```
+
 
 ## 4. Fit
 
